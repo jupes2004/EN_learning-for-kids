@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>快樂學英文 (Happy Kids English)</title>
+    <style>
+        /* --- 基礎設定 --- */
+        :root {
+            --primary-color: #FF9F1C; /* 橘色 */
+            --secondary-color: #2EC4B6; /* 青色 */
+            --accent-color: #FFBF69; /* 淺橘 */
+            --bg-color: #CBF3F0; /* 淺藍背景 */
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', '微軟正黑體', sans-serif; /* 童趣字體 */
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            color: var(--text-color);
+            text-align: center;
+        }
+
+        /* --- 導覽列 --- */
+        header {
+            background-color: white;
+            padding: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+        }
+
+        h1 {
+            margin: 0;
+            color: var(--primary-color);
+            font-size: 2.5rem;
+        }
+
+        nav {
+            margin-top: 20px;
+        }
+
+        button {
+            border: none;
+            padding: 12px 25px;
+            margin: 0 10px;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: bold;
+            font-family: inherit;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-learn { background-color: var(--secondary-color); color: white; }
+        .btn-quiz { background-color: var(--primary-color); color: white; }
+
+        /* --- 主要內容區 --- */
+        #content-area {
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        /* --- 單字卡樣式 --- */
+        .card-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            transition: transform 0.3s;
+            cursor: pointer;
+            border: 3px solid transparent;
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+            border-color: var(--accent-color);
+        }
+
+        .card-emoji { font-size: 4rem; display: block; margin-bottom: 10px; }
+        .card-en { font-size: 1.8rem; color: var(--secondary-color); font-weight: bold; }
+        .card-cn { font-size: 1.2rem; color: #888; }
+        
+        .speak-btn {
+            background: #eee;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            margin-top: 10px;
+            font-size: 1.2rem;
+        }
+
+        /* --- 測驗樣式 --- */
+        .quiz-box {
+            background: white;
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .quiz-question { font-size: 2rem; margin-bottom: 30px; }
+        
+        .options-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background-color: #f0f0f0;
+            color: var(--text-color);
+            font-size: 1.5rem;
+        }
+
+        .option-btn:hover { background-color: var(--accent-color); }
+
+        .feedback {
+            margin-top: 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            height: 30px;
+        }
+        .correct { color: green; }
+        .wrong { color: red; }
+
+        /* --- 隱藏區塊 --- */
+        .hidden { display: none; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🦁 Happy English Kids 🎈</h1>
+        <p>跟我們一起快樂學英文！</p>
+        <nav>
+            <button class="btn-learn" onclick="showSection('learn')">📖 學習單字 (Learn)</button>
+            <button class="btn-quiz" onclick="showSection('quiz')">🎮 小測驗 (Quiz)</button>
+        </nav>
+    </header>
+
+    <div id="content-area">
+        
+        <div id="learn-section">
+            <h2>✨ 點擊卡片聽發音 ✨</h2>
+            <div class="card-container" id="cards-wrapper">
+                </div>
+        </div>
+
+        <div id="quiz-section" class="hidden">
+            <div class="quiz-box">
+                <div class="quiz-question" id="quiz-q">?</div>
+                <div class="options-grid" id="quiz-options">
+                    </div>
+                <div class="feedback" id="feedback-msg"></div>
+                <p>得分: <span id="score">0</span></p>
+            </div>
+            <br>
+            <button class="btn-learn" onclick="nextQuestion()">下一題 ➔</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 1. 資料庫 (單字表) ---
+        // 你可以在這裡自由新增更多單字！
+        const vocabulary = [
+            { en: 'Apple', cn: '蘋果', emoji: '🍎' },
+            { en: 'Banana', cn: '香蕉', emoji: '🍌' },
+            { en: 'Cat', cn: '貓咪', emoji: '🐱' },
+            { en: 'Dog', cn: '狗狗', emoji: '🐶' },
+            { en: 'Elephant', cn: '大象', emoji: '🐘' },
+            { en: 'Fish', cn: '魚', emoji: '🐟' },
+            { en: 'Guitar', cn: '吉他', emoji: '🎸' },
+            { en: 'House', cn: '房子', emoji: '🏠' },
+            { en: 'Ice Cream', cn: '冰淇淋', emoji: '🍦' },
+            { en: 'Juice', cn: '果汁', emoji: '🧃' }
+        ];
+
+        let currentScore = 0;
+        let currentQuestion = null;
+
+        // --- 2. 初始化網頁 ---
+        window.onload = function() {
+            renderCards();
+        };
+
+        // --- 3. 切換頁面功能 ---
+        function showSection(sectionId) {
+            document.getElementById('learn-section').classList.add('hidden');
+            document.getElementById('quiz-section').classList.add('hidden');
+            
+            if(sectionId === 'learn') {
+                document.getElementById('learn-section').classList.remove('hidden');
+            } else {
+                document.getElementById('quiz-section').classList.remove('hidden');
+                nextQuestion(); // 切換到測驗時直接開始第一題
+            }
+        }
+
+        // --- 4. 渲染單字卡 (Learn Mode) ---
+        function renderCards() {
+            const wrapper = document.getElementById('cards-wrapper');
+            wrapper.innerHTML = ''; // 清空
+
+            vocabulary.forEach(word => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.onclick = () => speak(word.en); // 點擊整張卡片發音
+
+                card.innerHTML = `
+                    <span class="card-emoji">${word.emoji}</span>
+                    <div class="card-en">${word.en}</div>
+                    <div class="card-cn">${word.cn}</div>
+                    <button class="speak-btn">🔊</button>
+                `;
+                wrapper.appendChild(card);
+            });
+        }
+
+        // --- 5. 語音合成 (Text-to-Speech) ---
+        function speak(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US'; // 設定為美式發音
+            utterance.rate = 0.8; // 稍微放慢語速適合兒童
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // --- 6. 測驗邏輯 (Quiz Mode) ---
+        function nextQuestion() {
+            // 清空回饋訊息
+            document.getElementById('feedback-msg').textContent = '';
+            document.getElementById('feedback-msg').className = 'feedback';
+            
+            // 隨機選一個單字當題目
+            const randomIndex = Math.floor(Math.random() * vocabulary.length);
+            currentQuestion = vocabulary[randomIndex];
+
+            // 顯示題目 (Emoji + 中文)
+            document.getElementById('quiz-q').innerHTML = `${currentQuestion.emoji} ${currentQuestion.cn}`;
+
+            // 產生選項 (1個正確 + 2個錯誤)
+            let options = [currentQuestion];
+            while (options.length < 3) {
+                let randomWord = vocabulary[Math.floor(Math.random() * vocabulary.length)];
+                if (!options.includes(randomWord)) {
+                    options.push(randomWord);
+                }
+            }
+
+            // 打亂選項順序
+            options.sort(() => Math.random() - 0.5);
+
+            // 渲染選項按鈕
+            const optionsDiv = document.getElementById('quiz-options');
+            optionsDiv.innerHTML = '';
+            
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt.en;
+                btn.onclick = () => checkAnswer(opt.en);
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(answer) {
+            const feedback = document.getElementById('feedback-msg');
+            if (answer === currentQuestion.en) {
+                feedback.textContent = '🎉 Correct! 答對了！';
+                feedback.className = 'feedback correct';
+                currentScore += 10;
+                speak("Correct! " + currentQuestion.en);
+                
+                // 答對後停頓一下自動下一題 (可選)
+                // setTimeout(nextQuestion, 1500); 
+            } else {
+                feedback.textContent = '❌ Try again! 再試一次！';
+                feedback.className = 'feedback wrong';
+                speak("Try again");
+            }
+            document.getElementById('score').textContent = currentScore;
+        }
+
+    </script>
+</body>
+</html>
